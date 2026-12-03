@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Commande {{ commande.numero_commande }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'achats:commande_list' %}" class="text-decoration-none">Commandes</a></li>
+        <li class="breadcrumb-item active">{{ commande.numero_commande }}</li>
+    </ol>
+</nav>
+
+<!-- Order Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="h3 fw-bold mb-0 text-slate-800">Commande {{ commande.numero_commande }}</h2>
+            {% if commande.statut == 'BROUILLON' %}
+                <span class="badge bg-secondary-subtle text-secondary border">Brouillon</span>
+            {% elif commande.statut == 'COMMANDEE' %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Commandée</span>
+            {% elif commande.statut == 'PARTIELLEMENT_RECUE' %}
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Partiellement reçue</span>
+            {% elif commande.statut == 'ENTIEREMENT_RECUE' %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Entièrement reçue</span>
+            {% elif commande.statut == 'ANNULEE' %}
+                <span class="badge bg-danger-subtle text-danger border">Annulée</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0">Fournisseur : <strong>{{ commande.fournisseur.nom_ou_raison_sociale }}</strong> &bull; Date de commande : {{ commande.date_commande|date:"d/m/Y" }}</p>
+    </div>
+
+    <!-- Actions Workflow -->
+    <div class="d-flex gap-2 flex-wrap">
+        {% if commande.statut == 'BROUILLON' %}
+            <a href="{% url 'achats:commande_valider' commande.pk %}" class="btn btn-teal">
+                <i class="bi bi-send-check me-1"></i> Valider la commande
+            </a>
+            <a href="{% url 'achats:commande_annuler' commande.pk %}" class="btn btn-outline-danger" onclick="return confirm('Êtes-vous sûr de vouloir annuler cette commande ?');">
+                <i class="bi bi-x-circle me-1"></i> Annuler
+            </a>
+        {% elif commande.statut == 'COMMANDEE' or commande.statut == 'PARTIELLEMENT_RECUE' %}
+            <a href="{% url 'achats:reception_creer' commande.pk %}" class="btn btn-success">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Réceptionner les marchandises
+            </a>
+            {% if commande.total_quantite_recue == 0 %}
+                <a href="{% url 'achats:commande_annuler' commande.pk %}" class="btn btn-outline-danger" onclick="return confirm('Êtes-vous sûr de vouloir annuler cette commande ?');">
+                    <i class="bi bi-x-circle me-1"></i> Annuler
+                </a>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'rapports:pdf_commande' commande.pk %}" class="btn btn-outline-primary" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Bon Commande PDF
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Summary Cards -->
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3">
+            <div class="text-muted small">Fournisseur</div>
+            <div class="fw-bold fs-6 text-dark mt-1">{{ commande.fournisseur.nom_ou_raison_sociale }}</div>
+            <div class="text-muted small mt-1">
+                Tél : {{ commande.fournisseur.telephone }}<br>
+                NIF : {{ commande.fournisseur.numero_fiscal|default:"—" }}
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3">
+            <div class="text-muted small">Avancement Réception</div>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+                <div class="fw-bold fs-6 text-dark">{{ commande.total_quantite_recue }} / {{ commande.total_quantite_commandee }} unités</div>
+                <div class="fw-bold text-teal">{{ commande.progression_reception_pct }}%</div>
+            </div>
+            <div class="progress mt-2" style="height: 6px;">
+                <div class="progress-bar {% if commande.progression_reception_pct == 100 %}bg-success{% else %}bg-teal{% endif %}" style="width: {{ commande.progression_reception_pct }}%;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3">
+            <div class="text-muted small">Montant Total de la Commande</div>
+            <div class="fw-bold fs-4 text-teal mt-1">{{ commande.montant_total }} <small class="fs-6 text-muted">Ar</small></div>
+            <div class="text-muted small mt-1">Créée par {{ commande.cree_par.username }} le {{ commande.date_creation|date:"d/m/Y H:i" }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Line Items Table -->
+<div class="card card-custom mb-4 overflow-hidden">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div class="fw-bold text-slate-800">
+            <i class="bi bi-list-check text-teal me-2"></i> Articles Commandés (Lignes d'achat)
+        </div>
+        <span class="badge bg-light text-secondary border">{{ lignes.count }} article(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Médicament</th>
+                    <th>Catégorie</th>
+                    <th class="text-center">Quantité Commandée</th>
+                    <th class="text-center">Déjà Reçue</th>
+                    <th class="text-center">Reste à Recevoir</th>
+                    <th class="text-end">Prix Unitaire Réf.</th>
+                    <th class="text-end">Sous-total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-dark">
+                                <a href="{% url 'medicaments:medicament_detail' ligne.medicament.pk %}" class="text-decoration-none text-dark">
+                                    {{ ligne.medicament.nom_commercial }}
+                                </a>
+                            </div>
+                            <div class="text-muted small">{{ ligne.medicament.denomination_commune|default:"" }} &bull; {{ ligne.medicament.dosage|default:"" }}</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ ligne.medicament.categorie.nom }}</span>
+                        </td>
+                        <td class="text-center fw-bold">{{ ligne.quantite_commandee }}</td>
+                        <td class="text-center">
+                            {% if ligne.quantite_recue > 0 %}
+                                <span class="badge bg-success-subtle text-success">{{ ligne.quantite_recue }}</span>
+                            {% else %}
+                                <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if ligne.reste_a_recevoir > 0 %}
+                                <span class="badge bg-warning-subtle text-warning fw-bold">{{ ligne.reste_a_recevoir }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-muted border">Complet</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end font-monospace">{{ ligne.prix_achat_unitaire }} Ar</td>
+                        <td class="text-end fw-bold font-monospace">{{ ligne.sous_total }} Ar</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="table-light">
+                    <td colspan="6" class="text-end fw-bold">Total Général :</td>
+                    <td class="text-end fw-bold fs-6 text-teal font-monospace">{{ commande.montant_total }} Ar</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<!-- Receptions Linked Table -->
+<div class="card card-custom overflow-hidden">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div class="fw-bold text-slate-800">
+            <i class="bi bi-box-arrow-in-down text-teal me-2"></i> Bons de Réception Liés (Entrées en Stock)
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>N° Bon de Réception</th>
+                    <th>N° BL Fournisseur</th>
+                    <th>Date Réception</th>
+                    <th>Réceptionnaire</th>
+                    <th class="text-center">Total Quantité</th>
+                    <th class="text-end">Montant Réceptionné</th>
+                    <th class="text-end">Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in receptions %}
+                    <tr>
+                        <td class="fw-bold font-monospace">
+                            <a href="{% url 'achats:reception_detail' rec.pk %}" class="text-decoration-none text-dark">
+                                {{ rec.numero_reception }}
+                            </a>
+                        </td>
+                        <td>{{ rec.numero_bl_fournisseur|default:"—" }}</td>
+                        <td>{{ rec.date_reception|date:"d/m/Y H:i" }}</td>
+                        <td>{{ rec.receptionnaire.username }}</td>
+                        <td class="text-center fw-bold">{{ rec.total_quantite }} unités</td>
+                        <td class="text-end font-monospace">{{ rec.montant_total }} Ar</td>
+                        <td class="text-end">
+                            <a href="{% url 'achats:reception_detail' rec.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">
+                                Consulter
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-3 text-muted">
+                            Aucune réception enregistrée pour le moment.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

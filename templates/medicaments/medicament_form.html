@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titre_action }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'medicaments:medicament_list' %}" class="text-decoration-none">Catalogue</a></li>
+                <li class="breadcrumb-item active">{{ titre_action }}</li>
+            </ol>
+        </nav>
+
+        <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold mb-1 text-slate-800">{{ titre_action }}</h2>
+                    <p class="text-muted small mb-0">Remplissez les informations obligatoires pour référencer le médicament.</p>
+                </div>
+                <a href="{% if medicament %}{% url 'medicaments:medicament_detail' medicament.pk %}{% else %}{% url 'medicaments:medicament_list' %}{% endif %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Annuler
+                </a>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                        <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+
+                <div class="row g-4">
+                    <!-- Section 1: Identification & Galénique -->
+                    <div class="col-12 col-lg-6">
+                        <div class="bg-light p-3 rounded-3 border mb-3">
+                            <h5 class="fw-bold fs-6 text-teal mb-3">
+                                <i class="bi bi-capsule me-1"></i> 1. Identification & Classification
+                            </h5>
+
+                            <!-- Nom commercial -->
+                            <div class="mb-3">
+                                <label for="{{ form.nom_commercial.id_for_label }}" class="form-label fw-semibold small">
+                                    Nom commercial <span class="text-danger">*</span>
+                                </label>
+                                {{ form.nom_commercial }}
+                                {% if form.nom_commercial.errors %}
+                                    <div class="text-danger small mt-1">{{ form.nom_commercial.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- DCI -->
+                            <div class="mb-3">
+                                <label for="{{ form.denomination_commune.id_for_label }}" class="form-label fw-semibold small">
+                                    DCI (Dénomination Commune Internationale)
+                                </label>
+                                {{ form.denomination_commune }}
+                                {% if form.denomination_commune.errors %}
+                                    <div class="text-danger small mt-1">{{ form.denomination_commune.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Catégorie -->
+                            <div class="mb-3">
+                                <label for="{{ form.categorie.id_for_label }}" class="form-label fw-semibold small">
+                                    Catégorie thérapeutique <span class="text-danger">*</span>
+                                </label>
+                                {{ form.categorie }}
+                                {% if form.categorie.errors %}
+                                    <div class="text-danger small mt-1">{{ form.categorie.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <!-- Forme -->
+                                <div class="col-md-6">
+                                    <label for="{{ form.forme.id_for_label }}" class="form-label fw-semibold small">
+                                        Forme pharmaceutique <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.forme }}
+                                    {% if form.forme.errors %}
+                                        <div class="text-danger small mt-1">{{ form.forme.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Dosage -->
+                                <div class="col-md-6">
+                                    <label for="{{ form.dosage.id_for_label }}" class="form-label fw-semibold small">
+                                        Dosage
+                                    </label>
+                                    {{ form.dosage }}
+                                    {% if form.dosage.errors %}
+                                        <div class="text-danger small mt-1">{{ form.dosage.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Fabricant / Laboratoire -->
+                            <div class="mb-0">
+                                <label for="{{ form.laboratoire.id_for_label }}" class="form-label fw-semibold small">
+                                    Fabricant / Laboratoire
+                                </label>
+                                {{ form.laboratoire }}
+                                {% if form.laboratoire.errors %}
+                                    <div class="text-danger small mt-1">{{ form.laboratoire.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Données commerciales, Stock & Image -->
+                    <div class="col-12 col-lg-6">
+                        <div class="bg-light p-3 rounded-3 border mb-3">
+                            <h5 class="fw-bold fs-6 text-teal mb-3">
+                                <i class="bi bi-tag me-1"></i> 2. Tarification & Paramètres Stock
+                            </h5>
+
+                            <div class="row g-2 mb-3">
+                                <!-- Prix d'achat réf -->
+                                <div class="col-md-6">
+                                    <label for="{{ form.prix_achat_reference.id_for_label }}" class="form-label fw-semibold small">
+                                        Prix d'achat de réf. (Ar) <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.prix_achat_reference }}
+                                    {% if form.prix_achat_reference.errors %}
+                                        <div class="text-danger small mt-1">{{ form.prix_achat_reference.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Prix de vente standard -->
+                                <div class="col-md-6">
+                                    <label for="{{ form.prix_vente_standard.id_for_label }}" class="form-label fw-semibold small">
+                                        Prix de vente standard (Ar) <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.prix_vente_standard }}
+                                    {% if form.prix_vente_standard.errors %}
+                                        <div class="text-danger small mt-1">{{ form.prix_vente_standard.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <!-- Code-barres -->
+                                <div class="col-md-7">
+                                    <label for="{{ form.code_barres.id_for_label }}" class="form-label fw-semibold small">
+                                        Code-barres EAN / Référence
+                                    </label>
+                                    {{ form.code_barres }}
+                                    {% if form.code_barres.errors %}
+                                        <div class="text-danger small mt-1">{{ form.code_barres.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Seuil d'alerte -->
+                                <div class="col-md-5">
+                                    <label for="{{ form.seuil_alerte.id_for_label }}" class="form-label fw-semibold small">
+                                        Seuil d'alerte stock <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.seuil_alerte }}
+                                    {% if form.seuil_alerte.errors %}
+                                        <div class="text-danger small mt-1">{{ form.seuil_alerte.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Statut -->
+                            <div class="mb-3">
+                                <label for="{{ form.statut.id_for_label }}" class="form-label fw-semibold small">
+                                    Statut du médicament <span class="text-danger">*</span>
+                                </label>
+                                {{ form.statut }}
+                                {% if form.statut.errors %}
+                                    <div class="text-danger small mt-1">{{ form.statut.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Photo -->
+                            <div class="mb-0">
+                                <label for="{{ form.photo.id_for_label }}" class="form-label fw-semibold small">
+                                    Photo du médicament (optionnel)
+                                </label>
+                                {{ form.photo }}
+                                {% if form.photo.errors %}
+                                    <div class="text-danger small mt-1">{{ form.photo.errors.0 }}</div>
+                                {% endif %}
+                                {% if medicament.photo %}
+                                    <div class="mt-2 small text-muted">
+                                        Photo actuelle : <a href="{{ medicament.photo.url }}" target="_blank">{{ medicament.photo.name }}</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{% url 'medicaments:medicament_list' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-teal px-4">
+                        <i class="bi bi-check2-circle me-1"></i> {{ btn_texte }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

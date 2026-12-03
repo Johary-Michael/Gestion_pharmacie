@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Retour / Annulation &bull; {{ vente.numero_vente }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'ventes:vente_list' %}" class="text-decoration-none">Journal des Ventes</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'ventes:recu' vente.pk %}" class="text-decoration-none">{{ vente.numero_vente }}</a></li>
+        <li class="breadcrumb-item active">Enregistrer un Retour</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h3 fw-bold mb-1 text-slate-800">
+            <i class="bi bi-arrow-return-left text-danger me-2"></i>Retour / Annulation &bull; {{ vente.numero_vente }}
+        </h2>
+        <p class="text-muted small mb-0">Règle RG11 : Opération compensatoire traçable avec réintégration de stock.</p>
+    </div>
+    <a href="{% url 'ventes:recu' vente.pk %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Annuler et revenir au ticket
+    </a>
+</div>
+
+<form method="post" id="form-retour">
+    {% csrf_token %}
+    <div class="row g-4">
+        <!-- Colonne gauche : Articles à retourner -->
+        <div class="col-12 col-lg-8">
+            <div class="card card-custom overflow-hidden mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fs-6 fw-bold mb-0">Articles délivrés lors de la vente</h5>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="btn-tout-retourner">
+                        <i class="bi bi-check2-all me-1"></i> Tout sélectionner (Annulation totale)
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Médicament & Lot</th>
+                                <th class="text-center">Qté Vendue</th>
+                                <th class="text-center">Déjà Retourné</th>
+                                <th class="text-center" style="width: 140px;">Qté à Retourner</th>
+                                <th class="text-end">Prix Unit.</th>
+                                <th class="text-end">Sous-Total Remboursé</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in lignes_vente %}
+                                <tr class="{% if ligne.quantite_restante_retournable == 0 %}table-light opacity-50{% endif %}">
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ ligne.medicament.nom_commercial }}</div>
+                                        <div class="text-muted extra-small">
+                                            Lot: <span class="badge bg-light text-dark border">{{ ligne.lot.numero_lot }}</span>
+                                            &bull; Exp: {{ ligne.lot.date_peremption|date:"d/m/Y" }}
+                                        </div>
+                                    </td>
+                                    <td class="text-center font-monospace">{{ ligne.quantite }}</td>
+                                    <td class="text-center">
+                                        {% if ligne.quantite_retournee_totale > 0 %}
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                                {{ ligne.quantite_retournee_totale }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if ligne.quantite_restante_retournable > 0 %}
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" 
+                                                       name="qte_retour_{ ligne.pk }"
+                                                       class="form-control text-center input-qte-retour" 
+                                                       min="0" 
+                                                       max="{{ ligne.quantite_restante_retournable }}" 
+                                                       value="0" 
+                                                       data-prix="{{ ligne.prix_unitaire }}"
+                                                       data-max="{{ ligne.quantite_restante_retournable }}"
+                                                       data-ligne="{{ ligne.pk }}">
+                                                <span class="input-group-text">/ {{ ligne.quantite_restante_retournable }}</span>
+                                            </div>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">Épuisé</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end font-monospace">{{ ligne.prix_unitaire }} Ar</td>
+                                    <td class="text-end font-monospace fw-bold text-danger sous-total-display" id="st_{ ligne.pk }">
+                                        0.00 Ar
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="5" class="text-end fs-6">Total estimé du remboursement :</th>
+                                <th class="text-end fs-5 font-monospace text-danger" id="total-remboursement-display">
+                                    0.00 Ar
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alerte Informative RG11 -->
+            <div class="alert alert-info border-info-subtle small d-flex align-items-center mb-4">
+                <i class="bi bi-shield-check fs-4 me-3 text-info"></i>
+                <div>
+                    <strong>Traçabilité & Déontologie :</strong>
+                    Cette opération générera un <em>Bon d'Avoir</em> officiel et enregistrera un mouvement de stock compensatoire traçable (RG11). La transaction initiale n'est jamais effacée.
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Paramètres du retour & Motif -->
+        <div class="col-12 col-lg-4">
+            <div class="card card-custom p-4">
+                <h5 class="card-title fs-6 fw-bold mb-3 border-bottom pb-2">
+                    <i class="bi bi-clipboard2-check me-2 text-teal"></i>Paramètres de l'opération
+                </h5>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-dark">{{ form.type_retour.label }}</label>
+                    {{ form.type_retour }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-dark">{{ form.mode_remboursement.label }}</label>
+                    {{ form.mode_remboursement }}
+                    <div class="form-text extra-small">Mode utilisé pour restituer les fonds au client.</div>
+                </div>
+
+                <div class="mb-3 p-3 bg-light rounded border">
+                    <div class="form-check form-switch mb-1">
+                        {{ form.remis_en_stock }}
+                        <label class="form-check-label fw-bold text-dark small" for="id_remis_en_stock">
+                            {{ form.remis_en_stock.label }}
+                        </label>
+                    </div>
+                    <div class="text-muted extra-small">
+                        {{ form.remis_en_stock.help_text }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-danger">
+                        {{ form.motif.label }} *
+                    </label>
+                    {{ form.motif }}
+                    {% if form.motif.errors %}
+                        <div class="text-danger small mt-1">{{ form.motif.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-danger py-2 fw-bold" id="btn-valider-retour">
+                        <i class="bi bi-check-circle me-1"></i> Valider le Retour & Rembourser
+                    </button>
+                    <a href="{% url 'ventes:recu' vente.pk %}" class="btn btn-outline-secondary">
+                        Annuler
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputs = document.querySelectorAll('.input-qte-retour');
+    const totalDisplay = document.getElementById('total-remboursement-display');
+    const btnTout = document.getElementById('btn-tout-retourner');
+
+    function recalculerTotal() {
+        let total = 0;
+        inputs.forEach(input => {
+            const qte = parseInt(input.value) || 0;
+            const prix = parseFloat(input.dataset.prix) || 0;
+            const ligneId = input.dataset.ligne;
+            const st = qte * prix;
+            total += st;
+
+            const stEl = document.getElementById('st_' + ligneId);
+            if (stEl) {
+                stEl.textContent = st.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Ar';
+            }
+        });
+        totalDisplay.textContent = total.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Ar';
+    }
+
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            const max = parseInt(this.dataset.max) || 0;
+            let val = parseInt(this.value) || 0;
+            if (val < 0) this.value = 0;
+            if (val > max) this.value = max;
+            recalculerTotal();
+        });
+    });
+
+    if (btnTout) {
+        btnTout.addEventListener('click', function() {
+            inputs.forEach(input => {
+                input.value = input.dataset.max;
+            });
+            recalculerTotal();
+        });
+    }
+
+    recalculerTotal();
+});
+</script>
+{% endblock %}

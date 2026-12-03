@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Caisse & Vente Rapide (POS){% endblock %}
+
+{% block extra_css %}
+<style>
+    .pos-catalog-container {
+        height: calc(100vh - 140px);
+        overflow-y: auto;
+    }
+    .pos-cart-container {
+        height: calc(100vh - 140px);
+        display: flex;
+        flex-direction: column;
+    }
+    .pos-cart-items {
+        flex-grow: 1;
+        overflow-y: auto;
+    }
+    .med-card {
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        border: 1px solid #e2e8f0;
+    }
+    .med-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.08);
+        border-color: var(--primary-color);
+    }
+    .category-pill {
+        white-space: nowrap;
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: 0.82rem;
+        text-decoration: none;
+        color: #475569;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s;
+    }
+    .category-pill:hover, .category-pill.active {
+        background-color: var(--primary-color);
+        color: #ffffff;
+        border-color: var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Left Column : Product Catalog & Fast Barcode Search -->
+    <div class="col-12 col-xl-7">
+        <div class="card card-custom p-3 mb-3">
+            <!-- Search & Barcode Input -->
+            <form method="post" action="{% url 'ventes:panier_ajouter' %}" class="row g-2 align-items-center mb-2" id="barcode-form">
+                {% csrf_token %}
+                <div class="col-12 col-md-8">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-teal"><i class="bi bi-upc-scan fs-5"></i></span>
+                        <input type="text" name="code_barres" id="barcode-input" class="form-control border-start-0" placeholder="Scanner un code-barres ou saisir le code EAN..." autofocus autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <button type="submit" class="btn btn-teal w-100">
+                        <i class="bi bi-cart-plus me-1"></i> Scan Rapide
+                    </button>
+                </div>
+            </form>
+
+            <!-- Search by Name filter -->
+            <form method="get" action="{% url 'ventes:pos' %}" class="row g-2 align-items-center">
+                <div class="col-12">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="q" value="{{ q }}" class="form-control border-start-0 ps-0" placeholder="Recherche par nom commercial ou DCI...">
+                        <button type="submit" class="btn btn-outline-secondary">Chercher</button>
+                        {% if q or selected_cat %}
+                            <a href="{% url 'ventes:pos' %}" class="btn btn-outline-danger" title="Effacer"><i class="bi bi-x"></i></a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+
+            <!-- Categories horizontal scroll -->
+            <div class="d-flex gap-2 overflow-x-auto py-2 mt-2">
+                <a href="{% url 'ventes:pos' %}" class="category-pill {% if not selected_cat %}active{% endif %}">
+                    Tous
+                </a>
+                {% for cat in categories %}
+                    <a href="{% url 'ventes:pos' %}?categorie={{ cat.id }}{% if q %}&q={{ q }}{% endif %}" class="category-pill {% if selected_cat == cat.id %}active{% endif %}">
+                        {{ cat.nom }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Product Cards Grid -->
+        <div class="pos-catalog-container">
+            <div class="row g-3">
+                {% for med in medicaments %}
+                    {% with dispo=med.stock_total_disponible %}
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <form method="post" action="{% url 'ventes:panier_ajouter' %}" class="h-100">
+                                {% csrf_token %}
+                                <input type="hidden" name="medicament_id" value="{{ med.pk }}">
+                                <input type="hidden" name="quantite" value="1">
+
+                                <div class="card card-custom med-card h-100 p-2 d-flex flex-column justify-content-between position-relative">
+                                    <div class="d-flex gap-2 align-items-center mb-2">
+                                        {% if med.photo %}
+                                            <img src="{{ med.photo.url }}" alt="{{ med.nom_commercial }}" class="rounded" style="width: 48px; height: 48px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="bg-light text-secondary rounded d-flex align-items-center justify-content-center border" style="width: 48px; height: 48px;">
+                                                <i class="bi bi-capsule fs-4 text-teal"></i>
+                                            </div>
+                                        {% endif %}
+                                        <div class="overflow-hidden">
+                                            <div class="fw-bold text-dark text-truncate small" title="{{ med.nom_commercial }}">{{ med.nom_commercial }}</div>
+                                            <div class="text-muted extra-small text-truncate">{{ med.get_forme_display }} &bull; {{ med.dosage|default:"" }}</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                                        <div>
+                                            <div class="fw-bold text-teal font-monospace fs-6">{{ med.prix_vente_standard }} <small class="extra-small">Ar</small></div>
+                                            <div>
+                                                {% if dispo <= 0 %}
+                                                    <span class="badge bg-danger-subtle text-danger extra-small py-0">Épuisé (0)</span>
+                                                {% elif dispo <= med.seuil_alerte %}
+                                                    <span class="badge bg-warning-subtle text-warning extra-small py-0">{{ dispo }} restant(s)</span>
+                                                {% else %}
+                                                    <span class="badge bg-success-subtle text-success extra-small py-0">{{ dispo }} en stock</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        {% if dispo > 0 %}
+                                            <button type="submit" class="btn btn-outline-teal btn-sm px-2 py-1" title="Ajouter au ticket">
+                                                <i class="bi bi-plus-lg"></i>
+                                            </button>
+                                        {% else %}
+                                            <button type="button" class="btn btn-light btn-sm px-2 py-1 disabled text-muted" title="Stock épuisé">
+                                                <i class="bi bi-slash-circle"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    {% endwith %}
+                {% empty %}
+                    <div class="col-12 text-center py-5 text-muted">
+                        <i class="bi bi-capsule fs-1 text-muted opacity-50 d-block mb-2"></i>
+                        Aucun médicament trouvé.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column : Cart & Payment Panel -->
+    <div class="col-12 col-xl-5">
+        <div class="card card-custom p-3 pos-cart-container">
+            <!-- Cart Header -->
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                <div class="fw-bold text-slate-800 fs-6">
+                    <i class="bi bi-receipt text-teal me-1"></i> Ticket de Vente en cours
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-teal text-white">{{ total_articles }} article(s)</span>
+                    {% if panier_lignes %}
+                        <a href="{% url 'ventes:panier_vider' %}" class="btn btn-outline-danger btn-sm py-0 px-2" title="Vider le panier" onclick="return confirm('Voulez-vous vider le panier ?');">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Cart Items List -->
+            <div class="pos-cart-items mb-3">
+                {% if panier_lignes %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <tbody>
+                                {% for item in panier_lignes %}
+                                    <tr class="border-bottom">
+                                        <td style="width: 45%;">
+                                            <div class="fw-bold text-dark small">{{ item.nom }}</div>
+                                            <div class="extra-small text-muted">
+                                                Lot : <strong class="font-monospace text-teal">{{ item.numero_lot }}</strong> 
+                                                <span class="text-secondary">(Exp: {{ item.date_peremption }})</span>
+                                            </div>
+                                            <div class="extra-small font-monospace text-muted">{{ item.prix_unitaire }} Ar / u</div>
+                                        </td>
+                                        <td style="width: 28%;" class="text-center">
+                                            <div class="d-flex align-items-center justify-content-center gap-1">
+                                                <form method="post" action="{% url 'ventes:panier_modifier' %}" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="medicament_id" value="{{ item.medicament_id }}">
+                                                    <input type="hidden" name="delta" value="-1">
+                                                    <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-1"><i class="bi bi-dash"></i></button>
+                                                </form>
+
+                                                <span class="fw-bold px-1 small">{{ item.quantite }}</span>
+
+                                                <form method="post" action="{% url 'ventes:panier_modifier' %}" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="medicament_id" value="{{ item.medicament_id }}">
+                                                    <input type="hidden" name="delta" value="1">
+                                                    <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-1" {% if item.quantite >= item.stock_max_lot %}disabled{% endif %}><i class="bi bi-plus"></i></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                        <td style="width: 22%;" class="text-end fw-bold font-monospace small">
+                                            {{ item.sous_total }} Ar
+                                        </td>
+                                        <td style="width: 5%;" class="text-end">
+                                            <a href="{% url 'ventes:panier_supprimer' item.medicament_id %}" class="text-danger small"><i class="bi bi-x-circle"></i></a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-cart3 fs-1 opacity-25 d-block mb-2"></i>
+                        <div class="small">Le panier est vide.</div>
+                        <div class="extra-small text-muted">Scannez un médicament ou cliquez sur un produit du catalogue pour démarrer la vente.</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Cart Payment Form & Checkout -->
+            {% if panier_lignes %}
+                <form method="post" action="{% url 'ventes:vente_valider' %}" id="checkout-form" class="border-top pt-2">
+                    {% csrf_token %}
+
+                    <!-- Total Amount Display -->
+                    <div class="d-flex justify-content-between align-items-baseline mb-2 bg-light p-2 rounded">
+                        <span class="fw-bold text-dark fs-6">TOTAL À PAYER :</span>
+                        <span class="display-6 fw-bold text-teal font-monospace" id="total-a-payer" data-total="{{ total_panier }}">
+                            {{ total_panier }} <small class="fs-6">Ar</small>
+                        </span>
+                    </div>
+
+                    <!-- Client selection -->
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Nom Client Comptoir</label>
+                            <input type="text" name="nom_client_comptoir" value="Client Comptoir" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Client Fidélisé (facultatif)</label>
+                            <select name="client_id" class="form-select form-select-sm">
+                                <option value="">-- Aucun --</option>
+                                {% for cl in clients %}
+                                    <option value="{{ cl.id }}">{{ cl.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Payment Mode -->
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Mode de Règlement</label>
+                            <select name="mode_paiement" id="mode-paiement-select" class="form-select form-select-sm">
+                                {% for m_val, m_lbl in modes_paiement %}
+                                    <option value="{{ m_val }}">{{ m_lbl }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Réf. Transaction / Note</label>
+                            <input type="text" name="reference_paiement" class="form-control form-control-sm" placeholder="Ex: MVola #1234">
+                        </div>
+                    </div>
+
+                    <!-- Cash calculator -->
+                    <div class="row g-2 mb-3" id="especes-calculator">
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Montant Versé (Ar)</label>
+                            <input type="number" step="100" name="montant_recu" id="montant-recu-input" value="{{ total_panier }}" class="form-control form-control-sm font-monospace fw-bold text-end">
+                        </div>
+                        <div class="col-6">
+                            <label class="extra-small fw-semibold text-muted">Monnaie à Rendre</label>
+                            <div class="form-control form-control-sm bg-light font-monospace fw-bold text-end text-success" id="monnaie-rendue-display">
+                                0.00 Ar
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-teal w-100 py-2 fw-bold" onclick="return confirm('Confirmer l\'encaissement et la validation de cette vente ?');">
+                        <i class="bi bi-check2-circle me-1"></i> ENCAISSER ET VALIDER (F10)
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const totalElem = document.getElementById("total-a-payer");
+    const montantRecuInput = document.getElementById("montant-recu-input");
+    const monnaieDisplay = document.getElementById("monnaie-rendue-display");
+    const modeSelect = document.getElementById("mode-paiement-select");
+    const especesCalc = document.getElementById("especes-calculator");
+
+    function updateMonnaie() {
+        if (!totalElem || !montantRecuInput) return;
+        const total = parseFloat(totalElem.getAttribute("data-total")) || 0;
+        const recu = parseFloat(montantRecuInput.value) || 0;
+        const rendu = Math.max(0, recu - total);
+        monnaieDisplay.textContent = rendu.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " Ar";
+    }
+
+    if (montantRecuInput) {
+        montantRecuInput.addEventListener("input", updateMonnaie);
+        updateMonnaie();
+    }
+
+    if (modeSelect) {
+        modeSelect.addEventListener("change", function () {
+            if (modeSelect.value === "ESPECES") {
+                especesCalc.style.display = "flex";
+            } else {
+                especesCalc.style.display = "none";
+            }
+        });
+    }
+
+    // Raccourci clavier : touche Entrée sur le scanner
+    const barcodeInput = document.getElementById("barcode-input");
+    if (barcodeInput) {
+        barcodeInput.focus();
+    }
+});
+</script>
+{% endblock %}

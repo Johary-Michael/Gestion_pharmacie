@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}{{ medicament.nom_commercial }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'medicaments:medicament_list' %}" class="text-decoration-none">Catalogue</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'medicaments:medicament_list' %}?categorie={{ medicament.categorie.id }}" class="text-decoration-none">{{ medicament.categorie.nom }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ medicament.nom_commercial }}</li>
+    </ol>
+</nav>
+
+<!-- Header Title & Action Buttons -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="h3 fw-bold mb-0 text-slate-800">{{ medicament.nom_commercial }}</h2>
+            {% if medicament.statut == 'ACTIF' %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+            {% else %}
+                <span class="badge bg-secondary-subtle text-secondary border">Archivé</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0">{{ medicament.denomination_commune|default:"Sans DCI spécifiée" }} &bull; {{ medicament.laboratoire|default:"Laboratoire non précisé" }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'medicaments:medicament_update' medicament.pk %}" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i> Modifier
+        </a>
+        <a href="{% url 'medicaments:medicament_delete' medicament.pk %}" class="btn btn-outline-danger">
+            <i class="bi bi-trash me-1"></i> Supprimer / Archiver
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column : Fiche d'identité du produit -->
+    <div class="col-12 col-lg-4">
+        <div class="card card-custom p-3 mb-4">
+            <div class="text-center mb-3">
+                {% if medicament.photo %}
+                    <img src="{{ medicament.photo.url }}" alt="{{ medicament.nom_commercial }}" class="img-fluid rounded border shadow-sm" style="max-height: 220px; object-fit: contain;">
+                {% else %}
+                    <div class="bg-light text-secondary rounded py-5 border d-flex flex-column align-items-center justify-content-center">
+                        <i class="bi bi-capsule fs-1 text-muted opacity-50 mb-2"></i>
+                        <span class="small text-muted">Aucune photo enregistrée</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <h5 class="fw-bold fs-6 border-bottom pb-2 mb-3">Caractéristiques</h5>
+            <ul class="list-unstyled small mb-3">
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Catégorie :</span>
+                    <span class="fw-medium text-end">{{ medicament.categorie.nom }}</span>
+                </li>
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Forme galénique :</span>
+                    <span class="fw-medium text-end">{{ medicament.get_forme_display }}</span>
+                </li>
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Dosage :</span>
+                    <span class="fw-medium text-end">{{ medicament.dosage|default:"—" }}</span>
+                </li>
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Code-barres :</span>
+                    <span class="font-monospace text-end">{{ medicament.code_barres|default:"—" }}</span>
+                </li>
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Fabricant :</span>
+                    <span class="fw-medium text-end">{{ medicament.laboratoire|default:"—" }}</span>
+                </li>
+            </ul>
+
+            <h5 class="fw-bold fs-6 border-bottom pb-2 mb-3">Tarification</h5>
+            <ul class="list-unstyled small mb-0">
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Prix d'achat réf. :</span>
+                    <span class="fw-semibold">{{ medicament.prix_achat_reference }} Ar</span>
+                </li>
+                <li class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Prix de vente standard :</span>
+                    <span class="fw-bold text-success">{{ medicament.prix_vente_standard }} Ar</span>
+                </li>
+                <li class="d-flex justify-content-between py-1">
+                    <span class="text-muted">Seuil d'alerte :</span>
+                    <span class="fw-semibold text-warning">{{ medicament.seuil_alerte }} unités</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Right Column : Lots de Stock (FEFO) et Mouvements -->
+    <div class="col-12 col-lg-8">
+        <!-- Stock Summary Card -->
+        <div class="card card-custom p-4 mb-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">Stock Actuel Vendable</span>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="display-6 fw-bold text-dark">{{ medicament.stock_total_disponible }}</span>
+                        <span class="text-muted">unités en réserve</span>
+                    </div>
+                </div>
+                <div>
+                    {% if medicament.stock_total_disponible <= 0 %}
+                        <span class="badge badge-stock-rupture fs-6 px-3 py-2">
+                            <i class="bi bi-x-circle me-1"></i> Rupture de stock
+                        </span>
+                    {% elif medicament.stock_total_disponible <= medicament.seuil_alerte %}
+                        <span class="badge badge-stock-alerte fs-6 px-3 py-2">
+                            <i class="bi bi-exclamation-triangle me-1"></i> Stock sous le seuil d'alerte
+                        </span>
+                    {% else %}
+                        <span class="badge badge-stock-ok fs-6 px-3 py-2">
+                            <i class="bi bi-check-circle me-1"></i> Stock conforme
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Lots Table (FEFO) -->
+        <div class="card card-custom mb-4 overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div class="fw-bold text-slate-800">
+                    <i class="bi bi-boxes text-teal me-2"></i> Lots de Stock & Péremptions (Méthode FEFO)
+                </div>
+                <span class="badge bg-light text-secondary border small">Ordre de priorité automatique</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>N° Lot</th>
+                            <th>Date Péremption</th>
+                            <th class="text-center">État Péremption</th>
+                            <th class="text-center">Qte Restante</th>
+                            <th class="text-end">Prix Achat Réel</th>
+                            <th class="text-center">Statut Lot</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lot in lots_fefo %}
+                            <tr {% if lot.est_perime %}class="table-danger-subtle bg-danger bg-opacity-10"{% endif %}>
+                                <td class="fw-bold font-monospace text-dark">
+                                    {{ lot.numero_lot }}
+                                    {% if forloop.first and lot.est_disponible_vente %}
+                                        <span class="badge bg-primary text-white ms-1" title="Premier lot à délivrer selon la méthode FEFO">1er FEFO</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ lot.date_peremption|date:"d/m/Y" }}</td>
+                                <td class="text-center">
+                                    {% if lot.est_perime %}
+                                        <span class="badge bg-danger text-white">
+                                            <i class="bi bi-slash-circle me-1"></i> Périmé (Interdit à la vente)
+                                        </span>
+                                    {% elif lot.est_proche_peremption %}
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-clock-history me-1"></i> Expire dans {{ lot.jours_avant_peremption }}j
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            Valide
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center fw-bold fs-6">
+                                    {{ lot.quantite_restante }} <small class="text-muted fw-normal">/ {{ lot.quantite_initiale }}</small>
+                                </td>
+                                <td class="text-end font-monospace">
+                                    {{ lot.prix_achat_unitaire }} Ar
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">{{ lot.get_statut_display }}</span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    <i class="bi bi-box-seam fs-3 d-block mb-1 text-secondary opacity-50"></i>
+                                    Aucun lot enregistré pour ce médicament.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Stock Movements Audit -->
+        <div class="card card-custom overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom">
+                <div class="fw-bold text-slate-800">
+                    <i class="bi bi-clock-history text-teal me-2"></i> Historique Récent des Mouvements de Stock
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Mouvement</th>
+                            <th>Lot</th>
+                            <th class="text-center">Quantité</th>
+                            <th>Justificatif / Motif</th>
+                            <th>Auteur</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mvt in derniers_mouvements %}
+                            <tr>
+                                <td class="text-muted">{{ mvt.date_mouvement|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ mvt.get_type_mouvement_display }}</span>
+                                </td>
+                                <td class="font-monospace">{{ mvt.lot.numero_lot }}</td>
+                                <td class="text-center fw-bold">
+                                    {% if mvt.quantite > 0 %}
+                                        <span class="text-success">+{{ mvt.quantite }}</span>
+                                    {% else %}
+                                        <span class="text-danger">{{ mvt.quantite }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>{{ mvt.reference_document|default:"—" }}</div>
+                                    <div class="text-muted extra-small">{{ mvt.motif }}</div>
+                                </td>
+                                <td>{{ mvt.auteur.username }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-3 text-muted">
+                                    Aucun mouvement enregistré à ce jour.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

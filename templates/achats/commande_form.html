@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titre_action }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-11">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'achats:commande_list' %}" class="text-decoration-none">Commandes</a></li>
+                <li class="breadcrumb-item active">{{ titre_action }}</li>
+            </ol>
+        </nav>
+
+        <form method="post" id="commande-form" novalidate>
+            {% csrf_token %}
+
+            <div class="card card-custom p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1 text-slate-800">{{ titre_action }}</h2>
+                        <p class="text-muted small mb-0">Créez une commande en sélectionnant le fournisseur et les médicaments souhaités.</p>
+                    </div>
+                    <a href="{% url 'achats:commande_list' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Annuler
+                    </a>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger small">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- En-tête commande -->
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label for="{{ form.fournisseur.id_for_label }}" class="form-label fw-semibold small">
+                            Fournisseur <span class="text-danger">*</span>
+                        </label>
+                        {{ form.fournisseur }}
+                        {% if form.fournisseur.errors %}
+                            <div class="text-danger small mt-1">{{ form.fournisseur.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="{{ form.date_commande.id_for_label }}" class="form-label fw-semibold small">
+                            Date de la commande <span class="text-danger">*</span>
+                        </label>
+                        {{ form.date_commande }}
+                        {% if form.date_commande.errors %}
+                            <div class="text-danger small mt-1">{{ form.date_commande.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-12">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold small">
+                            Remarques ou conditions particulières
+                        </label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lignes de commande (FormSet) -->
+            <div class="card card-custom mb-4 overflow-hidden">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="fw-bold text-slate-800">
+                        <i class="bi bi-cart3 text-teal me-2"></i> Articles de la commande
+                    </div>
+                    <span class="text-muted small">Règle RG04 : la création d'une commande ne modifie pas les stocks.</span>
+                </div>
+
+                {{ formset.management_form }}
+                {% if formset.non_form_errors %}
+                    <div class="alert alert-danger m-3 small">
+                        {% for error in formset.non_form_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover align-middle mb-0" id="lignes-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45%;">Médicament <span class="text-danger">*</span></th>
+                                <th style="width: 18%;" class="text-center">Quantité <span class="text-danger">*</span></th>
+                                <th style="width: 22%;" class="text-end">Prix d'achat unitaire (Ar) <span class="text-danger">*</span></th>
+                                <th style="width: 15%;" class="text-center">Supprimer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formset-container">
+                            {% for form_line in formset %}
+                                <tr class="formset-row">
+                                    <td>
+                                        {{ form_line.id }}
+                                        {{ form_line.medicament }}
+                                        {% if form_line.medicament.errors %}
+                                            <div class="text-danger small mt-1">{{ form_line.medicament.errors.0 }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {{ form_line.quantite_commandee }}
+                                        {% if form_line.quantite_commandee.errors %}
+                                            <div class="text-danger small mt-1">{{ form_line.quantite_commandee.errors.0 }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {{ form_line.prix_achat_unitaire }}
+                                        {% if form_line.prix_achat_unitaire.errors %}
+                                            <div class="text-danger small mt-1">{{ form_line.prix_achat_unitaire.errors.0 }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if form_line.instance.pk %}
+                                            {{ form_line.DELETE }}
+                                        {% else %}
+                                            <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
+                    <button type="button" class="btn btn-outline-teal btn-sm" id="add-row-btn">
+                        <i class="bi bi-plus-circle me-1"></i> Ajouter un médicament
+                    </button>
+                    <div class="fw-bold">
+                        Total estimé : <span id="grand-total" class="text-teal font-monospace fs-5">0.00</span> Ar
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'achats:commande_list' %}" class="btn btn-outline-secondary">Annuler</a>
+                <button type="submit" class="btn btn-teal px-4">
+                    <i class="bi bi-check2-circle me-1"></i> {{ btn_texte }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const totalFormsInput = document.getElementById("id_lignes-TOTAL_FORMS");
+    const container = document.getElementById("formset-container");
+    const addBtn = document.getElementById("add-row-btn");
+    const grandTotalSpan = document.getElementById("grand-total");
+
+    function calculateTotal() {
+        let total = 0;
+        const rows = container.querySelectorAll(".formset-row");
+        rows.forEach(row => {
+            const qteInput = row.querySelector(".qte-input");
+            const prixInput = row.querySelector(".prix-input");
+            if (qteInput && prixInput) {
+                const qte = parseFloat(qteInput.value) || 0;
+                const prix = parseFloat(prixInput.value) || 0;
+                total += (qte * prix);
+            }
+        });
+        grandTotalSpan.textContent = total.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    container.addEventListener("input", calculateTotal);
+
+    addBtn.addEventListener("click", function () {
+        const formCount = parseInt(totalFormsInput.value);
+        const rows = container.querySelectorAll(".formset-row");
+        const lastRow = rows[rows.length - 1];
+        const newRow = lastRow.cloneNode(true);
+
+        // Update form index in cloned row
+        const regex = new RegExp(`lignes-(\\d+)-`, "g");
+        newRow.innerHTML = newRow.innerHTML.replace(regex, `lignes-${formCount}-`);
+
+        // Reset values
+        const inputs = newRow.querySelectorAll("input, select");
+        inputs.forEach(input => {
+            if (input.type === "hidden" && input.name.endsWith("-id")) {
+                input.value = "";
+            } else if (input.type === "number") {
+                input.value = "";
+            } else if (input.tagName === "SELECT") {
+                input.selectedIndex = 0;
+            }
+        });
+
+        // Setup delete button for the new row
+        const delBtn = newRow.querySelector(".remove-row-btn");
+        if (delBtn) {
+            delBtn.addEventListener("click", function () {
+                newRow.remove();
+                calculateTotal();
+            });
+        }
+
+        container.appendChild(newRow);
+        totalFormsInput.value = formCount + 1;
+        calculateTotal();
+    });
+
+    // Handle existing remove buttons
+    container.querySelectorAll(".remove-row-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+            const row = btn.closest(".formset-row");
+            const allRows = container.querySelectorAll(".formset-row");
+            if (allRows.length > 1) {
+                row.remove();
+                calculateTotal();
+            }
+        });
+    });
+
+    calculateTotal();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des Médicaments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h3 fw-bold mb-1 text-slate-800">Catalogue des Médicaments</h2>
+        <p class="text-muted small mb-0">Consultez, recherchez et gérez les produits pharmaceutiques et leurs seuils de réapprovisionnement.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if user.role != 'CAISSIER' or user.is_superuser %}
+        <a href="{% url 'medicaments:categorie_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-folder me-1"></i> Catégories
+        </a>
+        {% endif %}
+        {% if user.role in 'ADMIN,PHARMACIEN' or user.is_superuser %}
+        <a href="{% url 'medicaments:medicament_create' %}" class="btn btn-teal">
+            <i class="bi bi-plus-circle me-1"></i> Nouveau Médicament
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- KPI Indicators -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3 border-start border-4 border-teal">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle p-3 bg-light text-teal me-3" style="background-color: var(--primary-soft) !important; color: var(--primary-color) !important;">
+                    <i class="bi bi-capsule fs-4"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-medium">Médicaments Actifs</div>
+                    <div class="fs-4 fw-bold text-dark">{{ total_actifs }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3 border-start border-4 border-warning">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle p-3 bg-warning-subtle text-warning me-3">
+                    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-medium">Stock Faible / Alerte</div>
+                    <div class="fs-4 fw-bold text-warning">{{ total_alerte }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3 border-start border-4 border-danger">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle p-3 bg-danger-subtle text-danger me-3">
+                    <i class="bi bi-x-octagon-fill fs-4"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-medium">Ruptures de Stock</div>
+                    <div class="fs-4 fw-bold text-danger">{{ total_rupture }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card card-custom p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <!-- Search Query -->
+        <div class="col-12 col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ request.GET.q }}" class="form-control border-start-0 ps-0" placeholder="Nom, DCI, code-barres, labo...">
+            </div>
+        </div>
+
+        <!-- Filter Category -->
+        <div class="col-6 col-md-2">
+            <select name="categorie" class="form-select">
+                <option value="">Toutes catégories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if request.GET.categorie == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Filter Forme -->
+        <div class="col-6 col-md-2">
+            <select name="forme" class="form-select">
+                <option value="">Toutes formes</option>
+                {% for f_val, f_lbl in formes %}
+                    <option value="{{ f_val }}" {% if request.GET.forme == f_val %}selected{% endif %}>{{ f_lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Filter Stock Level -->
+        <div class="col-6 col-md-2">
+            <select name="stock" class="form-select">
+                <option value="">Tous les stocks</option>
+                <option value="ok" {% if request.GET.stock == 'ok' %}selected{% endif %}>En stock suffisant</option>
+                <option value="alerte" {% if request.GET.stock == 'alerte' %}selected{% endif %}>Sous le seuil d'alerte</option>
+                <option value="rupture" {% if request.GET.stock == 'rupture' %}selected{% endif %}>En rupture (0)</option>
+            </select>
+        </div>
+
+        <!-- Submit & Reset -->
+        <div class="col-6 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-teal w-100">
+                <i class="bi bi-funnel me-1"></i> Filtrer
+            </button>
+            {% if request.GET.q or request.GET.categorie or request.GET.forme or request.GET.stock %}
+                <a href="{% url 'medicaments:medicament_list' %}" class="btn btn-outline-secondary" title="Réinitialiser les filtres">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Medications Table -->
+<div class="card card-custom overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">Photo</th>
+                    <th>Médicament / DCI</th>
+                    <th>Catégorie</th>
+                    <th>Forme & Dosage</th>
+                    <th class="text-end">Prix Vente</th>
+                    <th class="text-center">Stock Dispo</th>
+                    <th class="text-center">Seuil</th>
+                    <th class="text-end" style="width: 140px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for med in medicaments %}
+                    <tr>
+                        <td>
+                            {% if med.photo %}
+                                <img src="{{ med.photo.url }}" alt="{{ med.nom_commercial }}" class="rounded shadow-sm" style="width: 44px; height: 44px; object-fit: cover;">
+                            {% else %}
+                                <div class="bg-light text-secondary rounded d-flex align-items-center justify-content-center border" style="width: 44px; height: 44px;">
+                                    <i class="bi bi-capsule fs-5"></i>
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">
+                                <a href="{% url 'medicaments:medicament_detail' med.pk %}" class="text-decoration-none text-dark hover-primary">
+                                    {{ med.nom_commercial }}
+                                </a>
+                            </div>
+                            <div class="text-muted small">
+                                {% if med.denomination_commune %}<span class="me-2">{{ med.denomination_commune }}</span>{% endif %}
+                                {% if med.code_barres %}<span class="badge bg-light text-secondary border font-monospace">{{ med.code_barres }}</span>{% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ med.categorie.nom }}</span>
+                        </td>
+                        <td>
+                            <div>{{ med.get_forme_display }}</div>
+                            <div class="text-muted small">{{ med.dosage|default:"—" }}</div>
+                        </td>
+                        <td class="text-end fw-semibold">
+                            {{ med.prix_vente_standard }} <small class="text-muted">Ar</small>
+                        </td>
+                        <td class="text-center">
+                            {% with dispo=med.stock_total_disponible %}
+                                {% if dispo <= 0 %}
+                                    <span class="badge badge-stock-rupture px-2 py-1">Rupture (0)</span>
+                                {% elif dispo <= med.seuil_alerte %}
+                                    <span class="badge badge-stock-alerte px-2 py-1">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ dispo }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-stock-ok px-2 py-1">{{ dispo }}</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="text-center text-muted small">
+                            {{ med.seuil_alerte }}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'medicaments:medicament_detail' med.pk %}" class="btn btn-outline-secondary" title="Fiche détaillée et lots">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if user.role in 'ADMIN,PHARMACIEN' or user.is_superuser %}
+                                <a href="{% url 'medicaments:medicament_update' med.pk %}" class="btn btn-outline-primary" title="Modifier">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'medicaments:medicament_delete' med.pk %}" class="btn btn-outline-danger" title="Archiver / Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                <h5>Aucun médicament trouvé</h5>
+                                <p class="small mb-3">Aucun produit ne correspond à vos critères de recherche.</p>
+                                <a href="{% url 'medicaments:medicament_create' %}" class="btn btn-teal btn-sm">
+                                    <i class="bi bi-plus-circle me-1"></i> Ajouter un médicament
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+            <span class="small text-muted">
+                Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }} ({{ paginator.count }} médicaments au total)
+            </span>
+            <nav aria-label="Pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if params_url %}&{{ params_url }}{% endif %}">&laquo; Début</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if params_url %}&{{ params_url }}{% endif %}">Précédent</a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link bg-teal border-teal text-white">{{ page_obj.number }}</span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if params_url %}&{{ params_url }}{% endif %}">Suivant</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if params_url %}&{{ params_url }}{% endif %}">Fin &raquo;</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Réception de Stock - Commande {{ commande.numero_commande }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-11">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'achats:commande_list' %}" class="text-decoration-none">Commandes</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'achats:commande_detail' commande.pk %}" class="text-decoration-none">{{ commande.numero_commande }}</a></li>
+                <li class="breadcrumb-item active">Réception de marchandises</li>
+            </ol>
+        </nav>
+
+        <form method="post" id="reception-form" novalidate>
+            {% csrf_token %}
+
+            <!-- Header Card -->
+            <div class="card card-custom p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1 text-slate-800">Réception de marchandises (Entrée de Stock)</h2>
+                        <p class="text-muted small mb-0">
+                            Commande n° <strong>{{ commande.numero_commande }}</strong> &bull; Fournisseur : <strong>{{ commande.fournisseur.nom_ou_raison_sociale }}</strong>
+                        </p>
+                    </div>
+                    <a href="{% url 'achats:commande_detail' commande.pk %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Annuler
+                    </a>
+                </div>
+
+                <div class="alert alert-info small d-flex align-items-center gap-2 mb-4">
+                    <i class="bi bi-shield-check fs-4"></i>
+                    <div>
+                        <strong>Règles de gestion RG04 & RG05 :</strong>
+                        La validation de ce bon augmentera les stocks une seule fois et créera les lots correspondants avec leurs dates de péremption pour l'algorithme FEFO.
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="{{ form.numero_bl_fournisseur.id_for_label }}" class="form-label fw-semibold small">
+                            N° Bon de Livraison (BL) du Fournisseur
+                        </label>
+                        {{ form.numero_bl_fournisseur }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="{{ form.remarques.id_for_label }}" class="form-label fw-semibold small">
+                            Observations / Remarques de livraison
+                        </label>
+                        {{ form.remarques }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Goods Lines to Receive -->
+            <div class="card card-custom mb-4 overflow-hidden">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="fw-bold text-slate-800">
+                        <i class="bi bi-boxes text-teal me-2"></i> Articles à réceptionner & Numéros de lot
+                    </div>
+                    <span class="badge bg-light text-secondary border small">{{ lignes_a_recevoir|length }} article(s) en attente</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 25%;">Médicament</th>
+                                <th style="width: 12%;" class="text-center">Attendu</th>
+                                <th style="width: 14%;">Qte Reçue <span class="text-danger">*</span></th>
+                                <th style="width: 18%;">N° de Lot <span class="text-danger">*</span></th>
+                                <th style="width: 16%;">Péremption <span class="text-danger">*</span></th>
+                                <th style="width: 15%;">Prix Réel (Ar)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in lignes_a_recevoir %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ ligne.medicament.nom_commercial }}</div>
+                                        <div class="text-muted small">{{ ligne.medicament.forme }} &bull; {{ ligne.medicament.dosage|default:"" }}</div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-light text-dark border">{{ ligne.reste_a_recevoir }} unité(s)</span>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="ligne_{{ ligne.pk }}_quantite" value="{{ ligne.reste_a_recevoir }}" min="0" max="{{ ligne.reste_a_recevoir }}" class="form-control form-control-sm fw-bold text-center" required>
+                                    </td>
+                                    <td>
+                                        <input type="text" name="ligne_{{ ligne.pk }}_lot" placeholder="Ex: LOT-{{ now|date:'Y' }}-01" class="form-control form-control-sm font-monospace" required>
+                                    </td>
+                                    <td>
+                                        <input type="date" name="ligne_{{ ligne.pk }}_peremption" class="form-control form-control-sm" required>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" name="ligne_{{ ligne.pk }}_prix" value="{{ ligne.prix_achat_unitaire }}" class="form-control form-control-sm text-end font-monospace">
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'achats:commande_detail' commande.pk %}" class="btn btn-outline-secondary">Annuler</a>
+                <button type="submit" class="btn btn-success px-4" onclick="return confirm('Confirmez-vous la réception réelle de ces marchandises ? Le stock sera immédiatement incrémenté.');">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Valider la réception & Augmenter le stock
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Centre des Rapports & Documents PDF{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h3 fw-bold mb-1 text-slate-800">Centre d'Édition des Rapports PDF</h2>
+        <p class="text-muted small mb-0">Générez et téléchargez les documents légaux et synthèses de gestion avec ReportLab (Module K).</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Card 1 : Rapport d'Inventaire & Stock Valorisé -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card card-custom p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="rounded-circle d-inline-flex p-3 mb-3" style="background-color: var(--primary-soft); color: var(--primary-color);">
+                    <i class="bi bi-boxes fs-3"></i>
+                </div>
+                <h5 class="fw-bold fs-6 text-slate-800">Inventaire & Valorisation du Stock</h5>
+                <p class="text-muted small">
+                    État exhaustif de tous les médicaments en réserve, quantités disponibles, seuils d'alerte, prix d'achat et valorisation financière globale du stock en Ariary.
+                </p>
+            </div>
+            <div class="border-top pt-3">
+                <a href="{% url 'rapports:pdf_rapport_stock' %}" class="btn btn-teal w-100" target="_blank">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Générer l'Inventaire (PDF)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2 : Rapport de Péremption & FEFO -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card card-custom p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="rounded-circle d-inline-flex p-3 mb-3 bg-danger-subtle text-danger">
+                    <i class="bi bi-hourglass-bottom fs-3"></i>
+                </div>
+                <h5 class="fw-bold fs-6 text-slate-800">Lots & Alertes de Péremption</h5>
+                <p class="text-muted small">
+                    Audit de tous les lots sous surveillance arrivant à échéance dans la fenêtre de 30 à 90 jours ou déjà périmés, avec numéro de lot, quantité restante et fournisseur.
+                </p>
+            </div>
+            <div class="border-top pt-3">
+                <a href="{% url 'rapports:pdf_rapport_peremptions' %}" class="btn btn-outline-danger w-100" target="_blank">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Générer le Rapport (PDF)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3 : Reçus et Ventes -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card card-custom p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="rounded-circle d-inline-flex p-3 mb-3 bg-success-subtle text-success">
+                    <i class="bi bi-receipt fs-3"></i>
+                </div>
+                <h5 class="fw-bold fs-6 text-slate-800">Reçus de Caisse & Ventes</h5>
+                <p class="text-muted small">
+                    Chaque ticket de caisse peut être réimprimé ou exporté individuellement en PDF certifié à tout moment depuis le Journal des Ventes.
+                </p>
+            </div>
+            <div class="border-top pt-3">
+                <a href="{% url 'ventes:vente_list' %}" class="btn btn-outline-success w-100">
+                    <i class="bi bi-journal-text me-1"></i> Accéder au Journal des Ventes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4 : Commandes Fournisseurs -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card card-custom p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="rounded-circle d-inline-flex p-3 mb-3 bg-primary-subtle text-primary">
+                    <i class="bi bi-cart-check fs-3"></i>
+                </div>
+                <h5 class="fw-bold fs-6 text-slate-800">Bons de Commande Fournisseurs</h5>
+                <p class="text-muted small">
+                    Générez des bons de commande officiels au format PDF avec totaux et zones d'émargement pour transmission à vos centrales d'achats.
+                </p>
+            </div>
+            <div class="border-top pt-3">
+                <a href="{% url 'achats:commande_list' %}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-list-check me-1"></i> Voir les Commandes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 5 : Bons de Réception -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card card-custom p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="rounded-circle d-inline-flex p-3 mb-3 bg-warning-subtle text-warning">
+                    <i class="bi bi-box-arrow-in-down fs-3"></i>
+                </div>
+                <h5 class="fw-bold fs-6 text-slate-800">Bons de Réception de Stock</h5>
+                <p class="text-muted small">
+                    Documents attestant de l'entrée effective des marchandises et de la traçabilité des lots attribués, prêts pour archivage physique ou comptable.
+                </p>
+            </div>
+            <div class="border-top pt-3">
+                <a href="{% url 'achats:reception_list' %}" class="btn btn-outline-warning text-dark w-100">
+                    <i class="bi bi-box-seam me-1"></i> Voir les Réceptions
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

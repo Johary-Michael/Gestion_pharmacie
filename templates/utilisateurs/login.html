@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion | PharmaGest</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-teal: #0d9488;
+            --primary-dark: #0f766e;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-600: #475569;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #042f2e 0%, #0f172a 50%, #134e4a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            color: #1e293b;
+        }
+
+        .login-card {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            max-width: 950px;
+            width: 100%;
+        }
+
+        .login-sidebar {
+            background: linear-gradient(160deg, #0d9488 0%, #115e59 100%);
+            color: #ffffff;
+            padding: 3rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .login-form-pane {
+            padding: 3rem 2.5rem;
+        }
+
+        .btn-teal {
+            background-color: var(--primary-teal);
+            border-color: var(--primary-teal);
+            color: #ffffff;
+            font-weight: 600;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.6rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-teal:hover, .btn-teal:focus {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+        }
+
+        .btn-outline-teal {
+            color: var(--primary-teal);
+            border: 1.5px solid var(--primary-teal);
+            background-color: transparent;
+            font-weight: 600;
+            padding: 0.7rem 1.25rem;
+            border-radius: 0.6rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-outline-teal:hover, .btn-outline-teal:focus {
+            background-color: #f0fdfa;
+            border-color: var(--primary-dark);
+            color: var(--primary-dark);
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-teal);
+            box-shadow: 0 0 0 0.25rem rgba(13, 148, 136, 0.15);
+        }
+
+        .demo-chip {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.4rem 0.65rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+
+        .demo-chip:hover {
+            background: #ccfbf1;
+            border-color: var(--primary-teal);
+            color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="row g-0">
+            <!-- Colonne d'illustration & Informations réglementaires -->
+            <div class="col-12 col-lg-5 login-sidebar d-none d-lg-flex">
+                <div>
+                    <div class="d-flex align-items-center mb-4">
+                        <i class="bi bi-capsule-pill fs-2 me-2 text-warning"></i>
+                        <span class="fs-3 fw-bold tracking-tight">PharmaGest</span>
+                    </div>
+                    <h3 class="fw-bold mb-3 text-white">Système Intégré de Gestion Pharmaceutique</h3>
+                    <p class="text-white-50 small mb-4">
+                        Gestion sécurisée des délivrances, contrôle des lots par la méthode <strong>FEFO</strong>, traçabilité des mouvements et suivi des approvisionnements.
+                    </p>
+
+                    <div class="border-top border-white-25 pt-3 mb-3">
+                        <div class="d-flex align-items-center mb-2 small text-white-50">
+                            <i class="bi bi-shield-check text-warning me-2 fs-5"></i>
+                            <span>Authentification conforme Module A</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2 small text-white-50">
+                            <i class="bi bi-journal-text text-warning me-2 fs-5"></i>
+                            <span>Traçabilité rigoureuse (JournalAudit RG09)</span>
+                        </div>
+                        <div class="d-flex align-items-center small text-white-50">
+                            <i class="bi bi-arrow-repeat text-warning me-2 fs-5"></i>
+                            <span>Retours compensatoires opposables (RG11)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-top border-white-25 small text-white-50">
+                    &copy; 2026 PharmaGest &bull; Solution Officine
+                </div>
+            </div>
+
+            <!-- Colonne Formulaire de connexion -->
+            <div class="col-12 col-lg-7 login-form-pane">
+                <div class="text-center text-lg-start mb-4">
+                    <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-2 d-lg-none">
+                        <i class="bi bi-capsule-pill fs-2 me-2 text-teal"></i>
+                        <span class="fs-3 fw-bold text-slate-800">PharmaGest</span>
+                    </div>
+                    <h2 class="h4 fw-bold text-slate-900 mb-1">Espace d'Authentification</h2>
+                    <p class="text-muted small mb-0">Veuillez renseigner vos identifiants pour accéder à l'officine.</p>
+                </div>
+
+                <!-- Messages d'alerte Django -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 small" role="alert">
+                            <i class="bi bi-info-circle me-1"></i> {{ message }}
+                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-slate-700">Nom d'utilisateur ou Identifiant</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-person"></i></span>
+                            <input type="text" name="username" id="id_username" class="form-control border-start-0" placeholder="Ex: admin, pharmacien, caissier..." required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-semibold text-slate-700 mb-0">Mot de passe</label>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-lock"></i></span>
+                            <input type="password" name="password" id="id_password" class="form-control border-start-0" placeholder="••••••••••••" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4 mb-3">
+                        <button type="submit" class="btn btn-teal">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Se connecter
+                        </button>
+                    </div>
+
+                    <div class="text-center mb-4">
+                        <div class="d-flex align-items-center my-3">
+                            <hr class="flex-grow-1 text-muted">
+                            <span class="px-2 text-muted small">OU</span>
+                            <hr class="flex-grow-1 text-muted">
+                        </div>
+                        <a href="{% url 'register' %}" class="btn btn-outline-teal w-100">
+                            <i class="bi bi-person-plus-fill me-1"></i> S'inscrire / Créer un compte
+                        </a>
+                    </div>
+                </form>
+
+                <!-- Comptes de démonstration interactifs (Remplissage rapide) -->
+                <div class="pt-3 border-top">
+                    <div class="small fw-bold text-muted mb-2">Comptes de test (cliquez pour pré-remplir) :</div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <div class="demo-chip" onclick="fillCredentials('admin', 'AdminPass123!')">
+                                <div class="fw-bold text-dark">admin</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">Admin</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="demo-chip" onclick="fillCredentials('pharmacien', 'PharmaPass123!')">
+                                <div class="fw-bold text-dark">pharmacien</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">Pharmacien</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="demo-chip" onclick="fillCredentials('caissier', 'CaissePass123!')">
+                                <div class="fw-bold text-dark">caissier</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">Caisse POS</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="demo-chip" onclick="fillCredentials('stockiste', 'StockPass123!')">
+                                <div class="fw-bold text-dark">stockiste</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">Stocks</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de remplissage automatique en un clic pour les tests -->
+    <script>
+        function fillCredentials(user, pass) {
+            document.getElementById('id_username').value = user;
+            document.getElementById('id_password').value = pass;
+        }
+    </script>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

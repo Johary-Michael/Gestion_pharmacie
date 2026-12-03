@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Catégories Thérapeutiques{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h3 fw-bold mb-1 text-slate-800">Catégories Thérapeutiques</h2>
+        <p class="text-muted small mb-0">Classification des médicaments (Module C).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'medicaments:medicament_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-capsule me-1"></i> Voir Médicaments
+        </a>
+        {% if user.role in 'ADMIN,PHARMACIEN' or user.is_superuser %}
+        <a href="{% url 'medicaments:categorie_create' %}" class="btn btn-teal">
+            <i class="bi bi-plus-circle me-1"></i> Nouvelle Catégorie
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Search Category -->
+<div class="card card-custom p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-12 col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ request.GET.q }}" class="form-control border-start-0 ps-0" placeholder="Rechercher une catégorie...">
+            </div>
+        </div>
+        <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-teal w-100">Rechercher</button>
+        </div>
+        {% if request.GET.q %}
+            <div class="col-auto">
+                <a href="{% url 'medicaments:categorie_list' %}" class="btn btn-outline-secondary">Effacer</a>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Categories Table -->
+<div class="card card-custom overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nom de la catégorie</th>
+                    <th>Description</th>
+                    <th class="text-center">Médicaments associés</th>
+                    <th class="text-end" style="width: 130px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                    <tr>
+                        <td class="fw-bold text-dark">
+                            <a href="{% url 'medicaments:medicament_list' %}?categorie={{ cat.id }}" class="text-decoration-none text-dark hover-primary">
+                                <i class="bi bi-folder2 text-teal me-2"></i>{{ cat.nom }}
+                            </a>
+                        </td>
+                        <td class="text-muted small">
+                            {{ cat.description|default:"—" }}
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'medicaments:medicament_list' %}?categorie={{ cat.id }}" class="badge bg-light text-dark border text-decoration-none px-3 py-2">
+                                <i class="bi bi-capsule me-1"></i> {{ cat.total_medicaments }} médicament(s)
+                            </a>
+                        </td>
+                        <td class="text-end">
+                            {% if user.role in 'ADMIN,PHARMACIEN' or user.is_superuser %}
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'medicaments:categorie_update' cat.pk %}" class="btn btn-outline-primary" title="Modifier">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'medicaments:categorie_delete' cat.pk %}" class="btn btn-outline-danger" title="Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">
+                            Aucune catégorie trouvée.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

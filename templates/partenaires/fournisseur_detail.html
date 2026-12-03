@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}{{ fournisseur.nom_ou_raison_sociale }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'partenaires:fournisseur_list' %}" class="text-decoration-none">Fournisseurs</a></li>
+        <li class="breadcrumb-item active">{{ fournisseur.nom_ou_raison_sociale }}</li>
+    </ol>
+</nav>
+
+<!-- Header & Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="h3 fw-bold mb-0 text-slate-800">{{ fournisseur.nom_ou_raison_sociale }}</h2>
+            {% if fournisseur.est_actif %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Partenaire Actif</span>
+            {% else %}
+                <span class="badge bg-secondary-subtle text-secondary border">Partenaire Suspendu / Inactif</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0">Contact : {{ fournisseur.contact_principal|default:"Non renseigné" }} &bull; Tél : {{ fournisseur.telephone }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'achats:commande_create' %}?fournisseur={{ fournisseur.pk }}" class="btn btn-teal">
+            <i class="bi bi-cart-plus me-1"></i> Créer une Commande
+        </a>
+        <a href="{% url 'partenaires:fournisseur_update' fournisseur.pk %}" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i> Modifier
+        </a>
+        <a href="{% url 'partenaires:fournisseur_toggle_statut' fournisseur.pk %}" class="btn {% if fournisseur.est_actif %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="Activer / Désactiver">
+            <i class="bi bi-power me-1"></i> {% if fournisseur.est_actif %}Désactiver{% else %}Activer{% endif %}
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column : Fiche Fournisseur -->
+    <div class="col-12 col-lg-4">
+        <div class="card card-custom p-4 mb-4">
+            <h5 class="fw-bold fs-6 border-bottom pb-2 mb-3">
+                <i class="bi bi-info-circle text-teal me-1"></i> Informations Générales
+            </h5>
+            <ul class="list-unstyled small mb-0">
+                <li class="py-2 border-bottom">
+                    <span class="text-muted d-block">Téléphone :</span>
+                    <span class="fw-semibold">{{ fournisseur.telephone }}</span>
+                </li>
+                <li class="py-2 border-bottom">
+                    <span class="text-muted d-block">Adresse e-mail :</span>
+                    {% if fournisseur.email %}
+                        <a href="mailto:{{ fournisseur.email }}" class="text-decoration-none">{{ fournisseur.email }}</a>
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </li>
+                <li class="py-2 border-bottom">
+                    <span class="text-muted d-block">Identifiant fiscal / NIF :</span>
+                    <span class="font-monospace fw-semibold">{{ fournisseur.numero_fiscal|default:"Non renseigné" }}</span>
+                </li>
+                <li class="py-2 border-bottom">
+                    <span class="text-muted d-block">Adresse physique :</span>
+                    <span>{{ fournisseur.adresse|default:"Non renseignée" }}</span>
+                </li>
+                <li class="py-2">
+                    <span class="text-muted d-block">Date d'enregistrement :</span>
+                    <span>{{ fournisseur.date_creation|date:"d/m/Y H:i" }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Right Column : Historique des Commandes et Réceptions -->
+    <div class="col-12 col-lg-8">
+        <!-- Purchase Orders History -->
+        <div class="card card-custom mb-4 overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div class="fw-bold text-slate-800">
+                    <i class="bi bi-cart3 text-teal me-2"></i> Historique des Commandes d'Achat
+                </div>
+                <a href="{% url 'achats:commande_list' %}?fournisseur={{ fournisseur.pk }}" class="small text-decoration-none">Voir tout</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>N° Commande</th>
+                            <th>Date</th>
+                            <th class="text-center">Statut</th>
+                            <th class="text-end">Montant Total</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cmd in commandes %}
+                            <tr>
+                                <td class="fw-bold font-monospace">
+                                    <a href="{% url 'achats:commande_detail' cmd.pk %}" class="text-decoration-none text-dark">
+                                        {{ cmd.numero_commande }}
+                                    </a>
+                                </td>
+                                <td>{{ cmd.date_commande|date:"d/m/Y" }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">{{ cmd.get_statut_display }}</span>
+                                </td>
+                                <td class="text-end fw-semibold">{{ cmd.montant_total }} Ar</td>
+                                <td class="text-end">
+                                    <a href="{% url 'achats:commande_detail' cmd.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">
+                                        Voir
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3 text-muted">
+                                    Aucune commande passée auprès de ce fournisseur.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Receptions History -->
+        <div class="card card-custom overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom">
+                <div class="fw-bold text-slate-800">
+                    <i class="bi bi-box-arrow-in-down text-teal me-2"></i> Dernières Réceptions de Marchandises
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>N° Bon Réception</th>
+                            <th>N° BL Fournisseur</th>
+                            <th>Date</th>
+                            <th class="text-center">Articles</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in receptions %}
+                            <tr>
+                                <td class="fw-bold font-monospace">
+                                    <a href="{% url 'achats:reception_detail' rec.pk %}" class="text-decoration-none text-dark">
+                                        {{ rec.numero_reception }}
+                                    </a>
+                                </td>
+                                <td>{{ rec.numero_bl_fournisseur|default:"—" }}</td>
+                                <td>{{ rec.date_reception|date:"d/m/Y H:i" }}</td>
+                                <td class="text-center">{{ rec.lignes.count }} ligne(s)</td>
+                                <td class="text-end">
+                                    <a href="{% url 'achats:reception_detail' rec.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">
+                                        Consulter
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3 text-muted">
+                                    Aucune réception enregistrée pour ce fournisseur.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

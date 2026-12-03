@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PharmaGest{% endblock %} | Gestion de Pharmacie</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js pour les graphiques statistiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #0d9488;       /* Teal pharmaceutique */
+            --primary-hover: #0f766e;
+            --primary-soft: #ccfbf1;
+            --secondary-dark: #0f172a;     /* Slate / Navy sombre */
+            --sidebar-bg: #134e4a;
+            --sidebar-hover: #115e59;
+            --bg-light: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-light);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        .navbar-pharma {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
+        }
+
+        .brand-logo {
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: var(--primary-color) !important;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-logo i {
+            font-size: 1.5rem;
+            margin-right: 6px;
+        }
+
+        .sidebar {
+            min-height: calc(100vh - 65px);
+            background: linear-gradient(180deg, #134e4a 0%, #0f172a 100%);
+            color: #f1f5f9;
+        }
+
+        .sidebar .nav-link {
+            color: #cbd5e1;
+            padding: 0.75rem 1.25rem;
+            font-weight: 500;
+            border-radius: 8px;
+            margin: 3px 12px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .nav-link i {
+            font-size: 1.15rem;
+            margin-right: 12px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .sidebar .nav-link.active {
+            background-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            padding: 1rem 1.5rem 0.4rem;
+            font-weight: 700;
+        }
+
+        .main-content {
+            padding: 1.75rem 2rem;
+        }
+
+        .card-custom {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            background: #ffffff;
+        }
+
+        .badge-role {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background-color: var(--primary-soft);
+            color: var(--primary-hover);
+            font-weight: 600;
+        }
+
+        .table-custom thead th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 0.85rem 1rem;
+        }
+
+        .table-custom tbody td {
+            vertical-align: middle;
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .btn-teal {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-teal:hover {
+            background-color: var(--primary-hover);
+            color: white;
+        }
+
+        .badge-stock-ok {
+            background-color: #dcfce7;
+            color: #166534;
+            font-weight: 600;
+        }
+
+        .badge-stock-alerte {
+            background-color: #ffedd5;
+            color: #9a3412;
+            font-weight: 600;
+        }
+
+        .badge-stock-rupture {
+            background-color: #fee2e2;
+            color: #991b1b;
+            font-weight: 600;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Header Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-pharma sticky-top">
+        <div class="container-fluid px-3">
+            <a class="navbar-brand brand-logo d-flex align-items-center" href="{% url 'home' %}">
+                <i class="bi bi-capsule-pill text-teal"></i> PharmaGest
+            </a>
+
+
+            <div class="d-flex align-items-center ms-auto gap-3">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'utilisateurs:profil' %}" class="d-none d-md-flex align-items-center text-end text-decoration-none text-dark" title="Mon Profil">
+                        <div class="me-2">
+                            <div class="fw-bold fs-7">{{ user.get_full_name|default:user.username }}</div>
+                            <span class="badge-role">{{ user.get_role_display }}</span>
+                        </div>
+                        <div class="avatar-circle bg-teal text-white fw-bold d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; border-radius: 50%;">
+                            {{ user.username|make_list|first|upper }}
+                        </div>
+                    </a>
+                    {% if user.is_staff or user.role == 'ADMIN' %}
+                        <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary btn-sm" title="Administration">
+                            <i class="bi bi-gear-fill me-1"></i> Admin
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm" title="Se déconnecter">
+                        <i class="bi bi-box-arrow-right me-1"></i> Déconnexion
+                    </a>
+                {% else %}
+                    <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-person-plus me-1"></i> Inscription
+                    </a>
+                    <a href="{% url 'login' %}" class="btn btn-teal btn-sm">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Connexion
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Navigation Sidebar -->
+            <aside class="col-auto col-md-3 col-lg-2 sidebar py-3">
+                <div class="sidebar-section-title">Catalogue & Stocks</div>
+                <ul class="nav flex-column mb-3">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'medicaments' and 'medicament' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'medicaments:medicament_list' %}">
+                            <i class="bi bi-capsule"></i>
+                            <span class="d-none d-md-inline">Médicaments</span>
+                        </a>
+                    </li>
+                    {% if user.role != 'CAISSIER' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'categorie' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'medicaments:categorie_list' %}">
+                            <i class="bi bi-folder2-open"></i>
+                            <span class="d-none d-md-inline">Catégories</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'partenaires' %}active{% endif %}" href="{% url 'partenaires:fournisseur_list' %}">
+                            <i class="bi bi-building"></i>
+                            <span class="d-none d-md-inline">Fournisseurs</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <div class="sidebar-section-title">Opérations</div>
+                <ul class="nav flex-column mb-3">
+                    {% if user.role in 'ADMIN,PHARMACIEN,GESTIONNAIRE_STOCK,RESPONSABLE_GESTION' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'achats' and 'commande' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'achats:commande_list' %}">
+                            <i class="bi bi-cart-check"></i>
+                            <span class="d-none d-md-inline">Commandes d'Achat</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'achats' and 'reception' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'achats:reception_list' %}">
+                            <i class="bi bi-box-arrow-in-down"></i>
+                            <span class="d-none d-md-inline">Réceptions de Stock</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if user.role in 'ADMIN,PHARMACIEN,CAISSIER' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'ventes' and request.resolver_match.url_name == 'pos' %}active{% endif %}" href="{% url 'ventes:pos' %}">
+                            <i class="bi bi-cart3"></i>
+                            <span class="d-none d-md-inline">Caisse / Vente POS</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if user.role in 'ADMIN,PHARMACIEN,CAISSIER,RESPONSABLE_GESTION' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'ventes' and request.resolver_match.url_name == 'vente_list' %}active{% endif %}" href="{% url 'ventes:vente_list' %}">
+                            <i class="bi bi-receipt"></i>
+                            <span class="d-none d-md-inline">Journal des Ventes</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'ventes' and 'retour' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'ventes:retour_list' %}">
+                            <i class="bi bi-arrow-return-left"></i>
+                            <span class="d-none d-md-inline">Retours & Avoirs</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                {% if user.role in 'ADMIN,PHARMACIEN,RESPONSABLE_GESTION' or user.is_superuser %}
+                <div class="sidebar-section-title">Supervision</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'rapports' and request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'rapports:dashboard' %}">
+                            <i class="bi bi-speedometer2"></i>
+                            <span class="d-none d-md-inline">Tableau de bord</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'rapports' and request.resolver_match.url_name == 'rapports_hub' %}active{% endif %}" href="{% url 'rapports:rapports_hub' %}">
+                            <i class="bi bi-file-earmark-pdf"></i>
+                            <span class="d-none d-md-inline">Rapports & PDF</span>
+                        </a>
+                    </li>
+                </ul>
+                {% endif %}
+            </aside>
+
+
+            <!-- Main Page Content -->
+            <main class="col col-md-9 col-lg-10 main-content">
+                <!-- Messages Flash Django -->
+                {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show card-custom" role="alert">
+                                {% if message.tags == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>{% endif %}
+                                {% if message.tags == 'danger' or message.tags == 'error' %}<i class="bi bi-exclamation-triangle-fill me-2"></i>{% endif %}
+                                {% if message.tags == 'warning' %}<i class="bi bi-exclamation-circle-fill me-2"></i>{% endif %}
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% block content %}
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

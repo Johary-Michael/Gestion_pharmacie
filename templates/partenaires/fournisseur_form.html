@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titre_action }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-7">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'partenaires:fournisseur_list' %}" class="text-decoration-none">Fournisseurs</a></li>
+                <li class="breadcrumb-item active">{{ titre_action }}</li>
+            </ol>
+        </nav>
+
+        <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold mb-1 text-slate-800">{{ titre_action }}</h2>
+                    <p class="text-muted small mb-0">Renseignez les coordonnées professionnelles du fournisseur.</p>
+                </div>
+                <a href="{% url 'partenaires:fournisseur_list' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Annuler
+                </a>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger small">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.nom_ou_raison_sociale.id_for_label }}" class="form-label fw-semibold small">
+                        Raison sociale / Nom commercial <span class="text-danger">*</span>
+                    </label>
+                    {{ form.nom_ou_raison_sociale }}
+                    {% if form.nom_ou_raison_sociale.errors %}
+                        <div class="text-danger small mt-1">{{ form.nom_ou_raison_sociale.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="{{ form.contact_principal.id_for_label }}" class="form-label fw-semibold small">
+                            Contact principal (Nom & Prénom)
+                        </label>
+                        {{ form.contact_principal }}
+                        {% if form.contact_principal.errors %}
+                            <div class="text-danger small mt-1">{{ form.contact_principal.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.telephone.id_for_label }}" class="form-label fw-semibold small">
+                            Téléphone <span class="text-danger">*</span>
+                        </label>
+                        {{ form.telephone }}
+                        {% if form.telephone.errors %}
+                            <div class="text-danger small mt-1">{{ form.telephone.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold small">
+                            Adresse e-mail
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.numero_fiscal.id_for_label }}" class="form-label fw-semibold small">
+                            NIF / Numéro fiscal professionnel
+                        </label>
+                        {{ form.numero_fiscal }}
+                        {% if form.numero_fiscal.errors %}
+                            <div class="text-danger small mt-1">{{ form.numero_fiscal.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.adresse.id_for_label }}" class="form-label fw-semibold small">
+                        Adresse physique
+                    </label>
+                    {{ form.adresse }}
+                    {% if form.adresse.errors %}
+                        <div class="text-danger small mt-1">{{ form.adresse.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    {{ form.est_actif }}
+                    <label class="form-check-label fw-semibold small" for="{{ form.est_actif.id_for_label }}">
+                        Fournisseur actif (autorisé pour les nouvelles commandes)
+                    </label>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'partenaires:fournisseur_list' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-teal px-4">
+                        <i class="bi bi-check2-circle me-1"></i> Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

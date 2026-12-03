@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Bons de Réception de Stock{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h3 fw-bold mb-1 text-slate-800">Bons de Réception de Marchandises</h2>
+        <p class="text-muted small mb-0">Historique des entrées en stock effectives et traçabilité des lots (Module F & G).</p>
+    </div>
+    <a href="{% url 'achats:commande_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-cart-check me-1"></i> Voir les commandes d'achat
+    </a>
+</div>
+
+<!-- Search -->
+<div class="card card-custom p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-12 col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ request.GET.q }}" class="form-control border-start-0 ps-0" placeholder="N° Bon de réception, N° BL, fournisseur...">
+            </div>
+        </div>
+        <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-teal w-100">Rechercher</button>
+        </div>
+        {% if request.GET.q %}
+            <div class="col-auto">
+                <a href="{% url 'achats:reception_list' %}" class="btn btn-outline-secondary">Effacer</a>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Table -->
+<div class="card card-custom overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>N° Bon de Réception</th>
+                    <th>N° BL Fournisseur</th>
+                    <th>Fournisseur</th>
+                    <th>Commande Liée</th>
+                    <th>Date Réception</th>
+                    <th class="text-center">Quantité Totale</th>
+                    <th class="text-end">Montant Total</th>
+                    <th class="text-end" style="width: 100px;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in receptions %}
+                    <tr>
+                        <td class="fw-bold font-monospace">
+                            <a href="{% url 'achats:reception_detail' rec.pk %}" class="text-decoration-none text-dark">
+                                {{ rec.numero_reception }}
+                            </a>
+                        </td>
+                        <td>{{ rec.numero_bl_fournisseur|default:"—" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ rec.fournisseur.nom_ou_raison_sociale }}</div>
+                            <div class="text-muted small">Réceptionné par {{ rec.receptionnaire.username }}</div>
+                        </td>
+                        <td class="font-monospace small">
+                            {% if rec.commande %}
+                                <a href="{% url 'achats:commande_detail' rec.commande.pk %}" class="text-decoration-none">
+                                    {{ rec.commande.numero_commande }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ rec.date_reception|date:"d/m/Y H:i" }}</td>
+                        <td class="text-center fw-bold">{{ rec.total_quantite }} unités</td>
+                        <td class="text-end fw-bold font-monospace">{{ rec.montant_total }} Ar</td>
+                        <td class="text-end">
+                            <a href="{% url 'achats:reception_detail' rec.pk %}" class="btn btn-outline-secondary btn-sm" title="Imprimer ou consulter">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            Aucune réception enregistrée.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket de Vente {{ vente.numero_vente }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #ticket-recu-print, #ticket-recu-print * {
+            visibility: visible;
+        }
+        #ticket-recu-print {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 80mm;
+            margin: 0;
+            padding: 10px;
+            font-size: 11px;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .d-print-none {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3 d-print-none">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'ventes:vente_list' %}" class="text-decoration-none">Journal des Ventes</a></li>
+        <li class="breadcrumb-item active">{{ vente.numero_vente }}</li>
+    </ol>
+</nav>
+
+<!-- Actions Header -->
+<div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+    <div>
+        <h2 class="h4 fw-bold mb-1 text-slate-800">Reçu de Vente &bull; {{ vente.numero_vente }}</h2>
+        <p class="text-muted small mb-0">Transaction enregistrée et stock déduit avec succès (RG06).</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if user.role in 'ADMIN,PHARMACIEN,CAISSIER' or user.is_superuser %}
+        <a href="{% url 'ventes:pos' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-cart3 me-1"></i> Nouvelle Vente
+        </a>
+        {% endif %}
+        <button type="button" class="btn btn-teal" onclick="window.print();">
+            <i class="bi bi-printer me-1"></i> Imprimer le Ticket
+        </button>
+        <a href="{% url 'rapports:pdf_recu_vente' vente.pk %}" class="btn btn-outline-primary" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Télécharger PDF
+        </a>
+        {% if a_des_articles_retournables and vente.statut != 'ANNULEE' %}
+            {% if user.role in 'ADMIN,PHARMACIEN,CAISSIER' or user.is_superuser %}
+            <a href="{% url 'ventes:retour_creer' vente.pk %}" class="btn btn-outline-danger">
+                <i class="bi bi-arrow-return-left me-1"></i> Annuler / Retour
+            </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+        <!-- Ticket de caisse format thermique / officiel -->
+        <div class="card card-custom p-4 bg-white" id="ticket-recu-print">
+            <div class="text-center border-bottom pb-3 mb-3">
+                <div class="brand-logo fs-4 text-teal mb-1">
+                    <i class="bi bi-capsule-pill"></i> PharmaGest
+                </div>
+                <div class="text-muted extra-small">Pharmacie Centrale &bull; Madagascar</div>
+                <div class="text-muted extra-small">Tél : +261 34 00 000 00 &bull; NIF/STAT : 1002003004</div>
+                <div class="fw-bold font-monospace fs-6 text-dark mt-2">{{ vente.numero_vente }}</div>
+                <div class="text-muted extra-small">{{ vente.date_vente|date:"d/m/Y à H:i:s" }}</div>
+                {% if vente.statut == 'ANNULEE' %}
+                    <div class="mt-2 py-1 px-2 bg-danger text-white fw-bold text-center rounded extra-small">
+                        <i class="bi bi-x-octagon me-1"></i> VENTE INTÉGRALEMENT ANNULÉE (AVOIR ÉMIS)
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between small text-muted mb-3 border-bottom pb-2">
+                <div>Client : <strong>{{ vente.nom_client_comptoir }}</strong></div>
+                <div>Caisse : <strong>{{ vente.caissier.username }}</strong></div>
+            </div>
+
+            <!-- Articles délivrés -->
+            <table class="table table-sm table-borderless small mb-3">
+                <thead>
+                    <tr class="border-bottom text-muted extra-small text-uppercase">
+                        <th>Désignation & Lot</th>
+                        <th class="text-center">Qté</th>
+                        <th class="text-end">P.U</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in lignes %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ ligne.medicament.nom_commercial }}</div>
+                                <div class="extra-small text-muted font-monospace">Lot: {{ ligne.lot.numero_lot }} (Exp: {{ ligne.lot.date_peremption|date:"m/y" }})</div>
+                            </td>
+                            <td class="text-center fw-bold">{{ ligne.quantite }}</td>
+                            <td class="text-end font-monospace">{{ ligne.prix_unitaire }}</td>
+                            <td class="text-end fw-bold font-monospace">{{ ligne.sous_total }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Totaux & Règlement -->
+            <div class="border-top pt-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-dark fs-6">TOTAL TTC :</span>
+                    <span class="fw-bold fs-5 font-monospace text-teal">{{ vente.montant_total }} Ar</span>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Règlement ({{ vente.get_mode_paiement_display }}) :</span>
+                    <span class="font-monospace">{{ vente.montant_recu }} Ar</span>
+                </div>
+                {% if vente.monnaie_rendue > 0 %}
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Monnaie rendue :</span>
+                        <span class="font-monospace fw-bold text-success">{{ vente.monnaie_rendue }} Ar</span>
+                    </div>
+                {% endif %}
+                {% if vente.reference_paiement %}
+                    <div class="d-flex justify-content-between extra-small text-muted mb-1">
+                        <span>Réf. transaction :</span>
+                        <span class="font-monospace">{{ vente.reference_paiement }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Footer Message -->
+            <div class="text-center border-top pt-3 mt-3 text-muted extra-small">
+                Merci de votre visite et prompt rétablissement !<br>
+                <span class="font-monospace">Les médicaments ne sont ni repris ni échangés sauf accord préalable.</span>
+            </div>
+        </div>
+
+        <!-- Section Retours & Opérations compensatoires (d-print-none) -->
+        {% if retours %}
+            <div class="card card-custom mt-4 p-3 bg-light border-danger-subtle d-print-none">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-danger mb-0 fs-6">
+                        <i class="bi bi-arrow-return-left me-1"></i> Retours & Avoirs associés ({{ retours|length }})
+                    </h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for ret in retours %}
+                        <div class="list-group-item bg-transparent px-0 py-2 border-bottom">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <a href="{% url 'ventes:retour_detail' ret.pk %}" class="fw-bold font-monospace text-decoration-none text-danger">
+                                        {{ ret.numero_retour }}
+                                    </a>
+                                    <span class="text-muted extra-small d-block">{{ ret.date_retour|date:"d/m/Y à H:i" }} par {{ ret.operateur.username }}</span>
+                                </div>
+                                <div class="text-end">
+                                    <span class="fw-bold font-monospace text-danger">-{{ ret.montant_total_rembourse }} Ar</span>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle d-block extra-small mt-1">
+                                        {{ ret.get_type_retour_display }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="text-muted extra-small mt-1">
+                                <i class="bi bi-chat-left-text me-1"></i> {{ ret.motif }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
